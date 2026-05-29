@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Basic Time Stepping Methods</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/moon.css">
+
+  <style>
+    :root {
+      --r-background-color: #1a2a1a;
+      --r-main-color: #e8f5e8;
+      --r-heading-color: #a8d5a8;
+      --r-link-color: #6dbf6d;
+      --r-selection-background-color: #4a8c4a;
+    }
+    .reveal .slides section {
+      text-align: left;
+    }
+    .reveal h1, .reveal h2 {
+      text-align: center;
+    }
+    .reveal .title-slide h1 {
+      font-size: 1.8em;
+    }
+    .reveal .title-slide p {
+      text-align: center;
+      color: #a8d5a8;
+      font-style: italic;
+    }
+    .reveal .box {
+      background: rgba(100, 180, 100, 0.12);
+      border-left: 4px solid #6dbf6d;
+      padding: 0.5em 1em;
+      margin: 0.6em 0;
+      border-radius: 4px;
+    }
+    .reveal .alert-box {
+      background: rgba(180, 140, 60, 0.18);
+      border-left: 4px solid #c8a84b;
+      padding: 0.5em 1em;
+      margin: 0.6em 0;
+      border-radius: 4px;
+      color: #f0dfa0;
+    }
+    .reveal .cols {
+      display: flex;
+      gap: 1.5em;
+      align-items: flex-start;
+    }
+    .reveal .col { flex: 1; }
+    .reveal .col-wide { flex: 1.4; }
+    .reveal .col-narrow { flex: 0.9; }
+    .reveal .formula {
+      text-align: center;
+      margin: 0.7em 0;
+    }
+    .reveal ul { margin-left: 1em; }
+    .reveal ul li { margin: 0.3em 0; }
+    .reveal .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.3em 1.5em;
+      font-size: 0.85em;
+    }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- Slide 1: Title -->
+<section class="title-slide">
+  <h1>Basic Time Stepping Methods</h1>
+  <p>An Introduction to Numerical ODE Integration</p>
+</section>
+
+<!-- Slide 2: Problem Setup -->
+<section>
+  <h2>The Initial Value Problem</h2>
+  <p>We want to numerically solve the ODE initial value problem (IVP):</p>
+  <div class="formula">
+    \[ \frac{du}{dt} = f(t,\,u), \quad u(t_0) = u_0 \]
+  </div>
+  <p><strong>Discretization:</strong> divide time into steps of size \(\Delta t\):</p>
+  <div class="formula">
+    \[ t_n = t_0 + n\,\Delta t, \quad u^n \approx u(t_n) \]
+  </div>
+  <div class="box" style="margin-top:0.8em">
+    The key question: how do we advance from \(u^n\) to \(u^{n+1}\)?
+  </div>
+</section>
+
+<!-- Slide 3: Forward Euler -->
+<section>
+  <h2>Forward Euler (Explicit)</h2>
+  <p>Use the slope at the <em>current</em> time level:</p>
+  <div class="formula box">
+    \[ u^{n+1} = u^n + \Delta t\, f(t_n,\, u^n) \]
+  </div>
+  <div class="cols" style="margin-top:0.6em">
+    <div class="col-wide">
+      <ul>
+        <li><strong>Order:</strong> 1st order, \(O(\Delta t)\) global error</li>
+        <li><strong>Cost:</strong> 1 function evaluation per step</li>
+        <li><strong>Stability:</strong> conditionally stable</li>
+        <li>Requires \(\Delta t \lesssim 2/|\lambda|\) for \(f = \lambda u\)</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="box">
+        <strong>Derivation</strong><br>
+        Taylor expand \(u(t+\Delta t)\):
+        \[ u^{n+1} \approx u^n + \Delta t\, u' \]
+        then replace \(u' = f\).
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Slide 4: Backward Euler -->
+<section>
+  <h2>Backward Euler (Implicit)</h2>
+  <p>Use the slope at the <em>next</em> time level:</p>
+  <div class="formula box">
+    \[ u^{n+1} = u^n + \Delta t\, f(t_{n+1},\, u^{n+1}) \]
+  </div>
+  <ul style="margin-top:0.5em">
+    <li><strong>Order:</strong> 1st order, \(O(\Delta t)\) global error</li>
+    <li><strong>Cost:</strong> requires solving a (nonlinear) equation each step</li>
+    <li><strong>Stability:</strong> <em>unconditionally</em> A-stable</li>
+    <li>Preferred for stiff problems where explicit methods need tiny \(\Delta t\)</li>
+  </ul>
+  <div class="alert-box" style="margin-top:0.8em">
+    <strong>Stiffness:</strong> a problem is <em>stiff</em> when the solution varies on very
+    different timescales simultaneously (e.g. chemical kinetics, diffusion).
+  </div>
+</section>
+
+<!-- Slide 5: RK4 -->
+<section>
+  <h2>Classical Runge&ndash;Kutta (RK4)</h2>
+  <p>A 4-stage explicit method achieving 4th-order accuracy:</p>
+  <div class="stage-grid" style="margin: 0.4em 0 0.2em 0.5em">
+    <div>\(k_1 = f(t_n,\; u^n)\)</div>
+    <div>\(k_2 = f\!\left(t_n + \tfrac{\Delta t}{2},\; u^n + \tfrac{\Delta t}{2}k_1\right)\)</div>
+    <div>\(k_3 = f\!\left(t_n + \tfrac{\Delta t}{2},\; u^n + \tfrac{\Delta t}{2}k_2\right)\)</div>
+    <div>\(k_4 = f(t_n + \Delta t,\; u^n + \Delta t\,k_3)\)</div>
+  </div>
+  <div class="formula box">
+    \[ u^{n+1} = u^n + \frac{\Delta t}{6}\bigl(k_1 + 2k_2 + 2k_3 + k_4\bigr) \]
+  </div>
+  <ul>
+    <li><strong>Order:</strong> 4th order, \(O(\Delta t^4)\) global error</li>
+    <li><strong>Cost:</strong> 4 function evaluations per step</li>
+    <li>Workhorse method for non-stiff problems</li>
+  </ul>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: true,
+    plugins: [ RevealMath.MathJax3 ],
+    mathjax3: {
+      mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
+    }
+  });
+</script>
+</body>
+</html>
